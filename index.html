@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ウ ン チ ー コ ン グ</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: "Yu Gothic", "Hiragino Sans", "Noto Sans JP", sans-serif;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, #0f172a, #1e293b);
+      color: #f8fafc;
+    }
+
+    .card {
+      width: min(92vw, 720px);
+      padding: 32px;
+      border-radius: 24px;
+      background: rgba(15, 23, 42, 0.86);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+      text-align: center;
+      backdrop-filter: blur(10px);
+    }
+
+    h1 {
+      margin: 0 0 12px;
+      font-size: 2rem;
+    }
+
+    p {
+      margin: 0 0 24px;
+      color: #cbd5e1;
+      line-height: 1.6;
+    }
+
+    button {
+      border: none;
+      border-radius: 999px;
+      padding: 14px 24px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      background: #38bdf8;
+      color: #082f49;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 10px 25px rgba(56, 189, 248, 0.25);
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    #cheatTrigger {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 84px;
+      height: 84px;
+      cursor: pointer;
+      z-index: 20;
+      background: rgba(250, 204, 21, 0.08);
+      clip-path: polygon(0 0, 100% 0, 0 100%);
+      border: 3px solid #facc15;
+      border-right: none;
+      border-bottom: none;
+      box-shadow: 0 0 0 1px rgba(250, 204, 21, 0.2) inset;
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 30px rgba(56, 189, 248, 0.35);
+    }
+
+    #result {
+      min-height: 120px;
+      margin-top: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(1.8rem, 4vw, 3rem);
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      word-break: break-word;
+      color: #fef3c7;
+      border-radius: 18px;
+      padding: 16px 24px;
+      transition: background 0.3s ease, font-size 0.3s ease, color 0.3s ease;
+    }
+
+    #result.large {
+      font-size: clamp(2.8rem, 6vw, 4.5rem);
+    }
+
+    #result.celebration {
+      background: linear-gradient(180deg, #fde68a 0%, #d97706 100%);
+      color: #451a03;
+      box-shadow: 0 10px 30px rgba(217, 119, 6, 0.25);
+    }
+
+    #status {
+      margin-top: 12px;
+      color: #94a3b8;
+      font-size: 0.95rem;
+    }
+  </style>
+</head>
+<body>
+  <div id="cheatTrigger" title="3回タップでチートモード"></div>
+  <div class="card">
+    <h1>ウ ン チ ー コ ン グ</h1>
+    <p>ウ ン チ ー コ ン グ っ て 知 っ て る ？</p>
+    <button id="runButton" class="hidden">GO!!!!!</button>
+    <div id="result"></div>
+    <div id="status">読み込み中...</div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/pyodide/v0.26.2/full/pyodide.js"></script>
+  <script>
+    let pyodideReady = false;
+    let pyodide;
+    let cheat = false;
+    let cheatTapCount = 0;
+    let cheatTimer = null;
+
+    function enableCheatMode() {
+      cheat = true;
+      const statusElement = document.getElementById("status");
+      if (statusElement) {
+        statusElement.textContent = "チートモード有効";
+      }
+    }
+
+    function handleCheatTrigger() {
+      cheatTapCount += 1;
+      if (cheatTimer) {
+        clearTimeout(cheatTimer);
+      }
+
+      cheatTimer = setTimeout(() => {
+        cheatTapCount = 0;
+      }, 900);
+
+      if (cheatTapCount >= 3) {
+        enableCheatMode();
+        cheatTapCount = 0;
+      }
+    }
+
+    async function initPyodide() {
+      try {
+        pyodide = await loadPyodide({ indexURL: "https://cdn.jsdelivr.net/pyodide/v0.26.2/full/" });
+
+        const response = await fetch("./unchicong.py");
+        if (!response.ok) {
+          throw new Error(`Pythonファイルの読み込みに失敗しました: ${response.status}`);
+        }
+
+        const pythonCode = await response.text();
+        await pyodide.runPythonAsync(`
+__name__ = "__not_main__"
+`);
+        await pyodide.runPythonAsync(pythonCode);
+
+        pyodideReady = true;
+        document.getElementById("runButton").classList.remove("hidden");
+        document.getElementById("status").textContent = "準備完了";
+      } catch (error) {
+        document.getElementById("status").textContent = "Pythonファイルの読み込みに失敗しました。";
+        console.error(error);
+      }
+    }
+
+    let count = 0
+    async function runPythonResult() {
+      if (!pyodideReady) {
+        document.getElementById("result").textContent = "まだ準備中です…";
+        return;
+      }
+      count = (count+1) % 10
+      const targetText = "ウ ン チ ー コ ン グ";
+      let result = targetText
+      if (cheat && count != 0) {
+        result = await pyodide.runPythonAsync("unchicong_dup()");
+      }
+      const resultElement = document.getElementById("result");
+
+      resultElement.classList.toggle("large", result === targetText);
+      resultElement.classList.toggle("celebration", result === targetText);
+      resultElement.innerHTML = `<strong>${result}</strong>`;
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      document.getElementById("runButton").addEventListener("click", runPythonResult);
+      document.getElementById("cheatTrigger").addEventListener("click", handleCheatTrigger);
+      initPyodide();
+    });
+  </script>
+</body>
+</html>
