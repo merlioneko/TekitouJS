@@ -88,6 +88,7 @@
       font-weight: 800;
       letter-spacing: 0.1em;
       word-break: break-word;
+      white-space: nowrap;
       color: #fef3c7;
       border-radius: 18px;
       padding: 16px 24px;
@@ -185,7 +186,12 @@ __name__ = "__not_main__"
       }
       count = (count+1) % 10
       const targetText = "ウ ン チ ー コ ン グ";
-      let result = cheat || count !=0 "ウンチーコング" ? await pyodide.runPythonAsync("unchicong_dup()")
+      let result = targetText
+      if (!cheat) {
+        //if (count != 10) {
+          result = await pyodide.runPythonAsync("unchicong_dup()");
+        //}
+      }
       const resultElement = document.getElementById("result");
 
       resultElement.classList.toggle("large", result === targetText);
