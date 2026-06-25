@@ -185,10 +185,7 @@ __name__ = "__not_main__"
       }
       count = (count+1) % 10
       const targetText = "ウ ン チ ー コ ン グ";
-      let result = targetText
-      if (cheat && count != 0) {
-        result = await pyodide.runPythonAsync("unchicong_dup()");
-      }
+      let result = cheat || count !=0 "ウンチーコング" ? await pyodide.runPythonAsync("unchicong_dup()")
       const resultElement = document.getElementById("result");
 
       resultElement.classList.toggle("large", result === targetText);
